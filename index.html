@@ -1,194 +1,781 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pong</title>
-  <style>
-    * { box-sizing: border-box; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evergrowth Civilization</title>
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background: #101820;
-      color: #f2f5f7;
-      font-family: system-ui, sans-serif;
-    }
+<style>
+:root {
+  --ink: #f4eed8;
+  --panel: rgba(22, 35, 37, .94);
+  --panel-light: #2d4143;
+  --gold: #f4c95d;
+  --green: #81ba72;
+  --red: #d87575;
+  --blue: #78aeca;
+}
 
-    main {
-      width: min(800px, 94vw);
-      text-align: center;
-    }
+* { box-sizing: border-box; }
 
-    h1 { margin: 0 0 8px; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 20% 20%, #587060 0 10%, transparent 30%),
+    linear-gradient(145deg, #263a35, #11191a);
+  color: var(--ink);
+  font-family: system-ui, sans-serif;
+  user-select: none;
+}
 
-    p {
-      margin: 0 0 16px;
-      color: #b7c3cc;
-    }
+.app {
+  width: min(1500px, 100%);
+  margin: auto;
+  padding: 14px;
+}
 
-    canvas {
-      display: block;
-      width: 100%;
-      height: auto;
-      border: 2px solid #536674;
-      border-radius: 8px;
-      background: #071018;
-      touch-action: none;
-    }
-  </style>
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+h1 {
+  margin: 0;
+  letter-spacing: .5px;
+  font-size: clamp(20px, 3vw, 34px);
+}
+
+#era {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 250px minmax(520px, 1fr) 290px;
+  gap: 12px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid #ffffff18;
+  border-radius: 14px;
+  box-shadow: 0 12px 35px #0005;
+}
+
+.left,
+.right { padding: 12px; }
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100vh - 115px);
+  border: 1px solid #ffffff18;
+  border-radius: 14px;
+  cursor: pointer;
+  background: #5c8e74;
+  image-rendering: pixelated;
+}
+
+.resources {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.resource {
+  background: var(--panel-light);
+  border-radius: 9px;
+  padding: 8px;
+  font-size: 14px;
+}
+
+.resource small {
+  display: block;
+  color: #b9c8c2;
+  margin-top: 2px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 10px 0;
+}
+
+button {
+  border: 1px solid #ffffff22;
+  border-radius: 8px;
+  padding: 8px;
+  color: var(--ink);
+  background: #304446;
+  cursor: pointer;
+  font: inherit;
+}
+
+button:hover:not(:disabled) {
+  filter: brightness(1.13);
+  transform: translateY(-1px);
+}
+
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+button.active {
+  border-color: var(--gold);
+  background: #5e5739;
+}
+
+.build-list,
+.tech-list,
+achievement-list {
+  display: grid;
+  gap: 7px;
+}
+
+.build-item {
+  width: 100%;
+  text-align: left;
+  position: relative;
+}
+
+.build-item small {
+  display: block;
+  color: #bac8c1;
+  margin-top: 3px;
+}
+
+.tech-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+}
+
+.primary {
+  background: #507c50;
+  border-color: #8eb984;
+  width: 100%;
+  font-weight: bold;
+  margin-top: 8px;
+}
+
+.secondary {
+  background: #3a4a4d;
+  width: 100%;
+  margin-top: 6px;
+}
+
+.bar {
+  height: 8px;
+  background: #111;
+  border-radius: 99px;
+  margin: 7px 0 12px;
+  overflow: hidden;
+}
+
+.bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--blue);
+  transition: width .25s;
+}
+
+.section-title {
+  font-size: 13px;
+  color: #cbd4cd;
+  margin: 12px 0 7px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+#message {
+  min-height: 56px;
+  padding: 9px;
+  border-radius: 8px;
+  background: #11191a;
+  margin-top: 8px;
+  line-height: 1.35;
+  font-size: 13px;
+}
+
+.objective {
+  font-size: 13px;
+  padding: 7px;
+  margin: 5px 0;
+  border-radius: 7px;
+  background: #26373a;
+  border-left: 3px solid #7996a1;
+}
+
+.objective.done {
+  border-left-color: #87bb74;
+  color: #bdd0b5;
+}
+
+.achievement {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  opacity: .45;
+  font-size: 13px;
+  padding: 5px 0;
+}
+
+.achievement.done { opacity: 1; }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 25px;
+  transform: translate(-50%, 20px);
+  background: #f0c968;
+  color: #1f281d;
+  border-radius: 99px;
+  padding: 10px 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: .25s;
+  box-shadow: 0 8px 30px #0008;
+  z-index: 20;
+  font-weight: bold;
+}
+
+#toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+@media (max-width: 1050px) {
+  .layout {
+    grid-template-columns: 220px minmax(400px, 1fr);
+  }
+  .right {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 730px) {
+  .layout { grid-template-columns: 1fr; }
+  .left { order: 2; }
+  .right { order: 3; }
+  canvas { max-height: none; }
+}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Pong</h1>
-    <p>Move your mouse over the game or use ↑ / ↓ to control the left paddle.</p>
-    <canvas id="game" width="800" height="500" aria-label="Pong game"></canvas>
-  </main>
+<div class="app">
+  <header>
+    <h1>🌍 Evergrowth</h1>
+    <div id="era">Tribal Age · Year 1</div>
+  </header>
 
-  <script>
-    const canvas = document.querySelector("#game");
-    const ctx = canvas.getContext("2d");
-    const W = canvas.width;
-    const H = canvas.height;
+  <div class="layout">
+    <aside class="panel left">
+      <div class="resources" id="resources"></div>
 
-    const paddle = { width: 12, height: 90, speed: 420 };
-    const player = { x: 28, y: (H - paddle.height) / 2, score: 0 };
-    const computer = { x: W - 28 - paddle.width, y: (H - paddle.height) / 2, score: 0 };
-    const ball = { x: W / 2, y: H / 2, radius: 9, vx: 300, vy: 180 };
+      <div class="tabs">
+        <button class="active" data-tab="build">Build</button>
+        <button data-tab="tech">Tech</button>
+        <button data-tab="trade">Trade</button>
+      </div>
 
-    const keys = new Set();
-    let mouseY = null;
-    let lastTime = 0;
+      <div id="buildPanel" class="build-list"></div>
+      <div id="techPanel" class="tech-list" style="display:none"></div>
 
-    function resetBall(direction) {
-      ball.x = W / 2;
-      ball.y = H / 2;
-      ball.vx = 300 * direction;
-      ball.vy = (Math.random() * 240) - 120;
-    }
+      <div id="tradePanel" style="display:none">
+        <button class="build-item" id="tradeFood">Sell 10 food<br><small>Receive 4 gold</small></button>
+        <button class="build-item" id="tradeWood">Sell 12 wood<br><small>Receive 4 gold</small></button>
+        <button class="build-item" id="tradeStone">Sell 8 stone<br><small>Receive 5 gold</small></button>
+      </div>
 
-    function clampPaddles() {
-      player.y = Math.max(0, Math.min(H - paddle.height, player.y));
-      computer.y = Math.max(0, Math.min(H - paddle.height, computer.y));
-    }
+      <button class="primary" id="endTurn">End Year ➜</button>
+      <button class="secondary" id="save">Save Game</button>
+      <button class="secondary" id="load">Load Game</button>
+      <button class="secondary" id="newGame">New Civilization</button>
+    </aside>
 
-    function update(dt) {
-      if (mouseY !== null) {
-        player.y = mouseY - paddle.height / 2;
-      } else {
-        if (keys.has("ArrowUp")) player.y -= paddle.speed * dt;
-        if (keys.has("ArrowDown")) player.y += paddle.speed * dt;
+    <main>
+      <canvas id="map" width="960" height="672"></canvas>
+    </main>
+
+    <aside class="panel right">
+      <div class="section-title">Settlers</div>
+      <div id="population"></div>
+      <div class="bar"><div id="happinessBar"></div></div>
+
+      <div class="section-title">Goals</div>
+      <div id="objectives"></div>
+
+      <div class="section-title">Achievements</div>
+      <div id="achievements" class="achievement-list"></div>
+
+      <div id="message">Begin with a small village and guide it through the ages.</div>
+    </aside>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const canvas = document.getElementById("map");
+const ctx = canvas.getContext("2d");
+const COLS = 20;
+const ROWS = 14;
+const TILE = 48;
+
+const buildingDefs = {
+  house: { name:"House", icon:"🏠", cost:{wood:8,stone:3}, terrain:["plain"], housing:6, points:2 },
+  farm: { name:"Farm", icon:"🌾", cost:{wood:5}, terrain:["plain","forest"], food:8, points:2 },
+  lumber: { name:"Lumber Camp", icon:"🪓", cost:{wood:4,food:3}, terrain:["forest"], wood:7, points:3 },
+  quarry: { name:"Quarry", icon:"⛏️", cost:{wood:6,food:4}, terrain:["mountain"], stone:5, points:3 },
+  market: { name:"Market", icon:"🏪", cost:{wood:10,stone:6}, terrain:["plain"], gold:5, happiness:2, points:5 },
+  library: { name:"Library", icon:"📚", cost:{wood:12,stone:10,gold:4}, terrain:["plain"], knowledge:4, happiness:3, points:8 },
+  temple: { name:"Temple", icon:"⛩️", cost:{stone:14,wood:10,gold:8}, terrain:["plain","mountain"], happiness:8, points:10 },
+  watermill: { name:"Watermill", icon:"🌊", cost:{wood:12,stone:8}, terrain:["river"], food:12, points:7 },
+  wall: { name:"Wall", icon:"🧱", cost:{stone:5}, terrain:["plain","forest","mountain"], defense:5, points:2 },
+  wonder: { name:"Great Wonder", icon:"🏛️", cost:{stone:50,wood:35,gold:25}, terrain:["plain"], happiness:25, points:50 }
+};
+
+const techDefs = {
+  agriculture:{ name:"Agriculture", cost:15, effect:"Farms produce 3 more food", era:0 },
+  masonry:{ name:"Masonry", cost:25, effect:"Quarries produce 3 more stone", era:0 },
+  writing:{ name:"Writing", cost:35, effect:"Libraries produce 3 more knowledge", era:1 },
+  trade:{ name:"Coinage", cost:45, effect:"Markets produce 3 more gold", era:1 },
+  engineering:{ name:"Engineering", cost:70, effect:"Buildings cost 10% less", era:2 },
+  astronomy:{ name:"Astronomy", cost:100, effect:"Knowledge is gained twice as fast", era:3 }
+};
+
+const achievements = [
+  { id:"firstHome", icon:"🏠", name:"First Home", check:s=>Object.values(s.map.flat()).some(t=>t.building==="house") },
+  { id:"scholar", icon:"📚", name:"Keepers of Knowledge", check:s=>Object.values(s.map.flat()).some(t=>t.building==="library") },
+  { id:"population", icon:"👥", name:"A Growing Nation", check:s=>s.population>=40 },
+  { id:"age", icon:"🏰", name:"Imperial Age", check:s=>s.era>=3 },
+  { id:"wonder", icon:"🌟", name:"Monument Builders", check:s=>Object.values(s.map.flat()).some(t=>t.building==="wonder") },
+  { id:"wealth", icon:"💰", name:"Golden Treasury", check:s=>s.gold>=100 }
+];
+
+let state;
+let selected = null;
+
+function randTerrain(x,y) {
+  if ((x === 9 && y >= 2 && y <= 11) || (x === 10 && y >= 4 && y <= 10))
+    return "river";
+
+  const n = Math.random();
+  if (n < .09) return "water";
+  if (n < .24) return "mountain";
+  if (n < .43) return "forest";
+  return "plain";
+}
+
+function newGame() {
+  const map = [];
+  for (let y=0;y<ROWS;y++) {
+    map[y]=[];
+    for (let x=0;x<COLS;x++) map[y][x]={terrain:randTerrain(x,y),building:null};
+  }
+
+  for (let y=5;y<=8;y++)
+    for (let x=8;x<=12;x++)
+      if (map[y][x].terrain !== "river") map[y][x].terrain="plain";
+
+  map[7][10].building="hall";
+  map[7][9].building="house";
+  map[7][11].building="farm";
+
+  state={
+    map, year:1, era:0,
+    population:8, housing:12,
+    food:55, wood:35, stone:25, gold:12, knowledge:0,
+    happiness:70, defense:5, prestige:0,
+    selected:null, tech:{}, achievements:{},
+    taxes:10, completed:false
+  };
+  selected=null;
+  say("A new civilization begins. Settle your people wisely.");
+  render();
+}
+
+function eraName() {
+  return ["Tribal Age","Classical Age","Medieval Age","Imperial Age","Future Age"][state.era];
+}
+
+function say(text) { document.getElementById("message").textContent=text; }
+
+function costWithDiscount(cost) {
+  if (!state.tech.engineering) return {...cost};
+  const discounted={};
+  for (const [key,value] of Object.entries(cost))
+    discounted[key]=Math.ceil(value*.9);
+  return discounted;
+}
+
+function formatCost(cost) {
+  const icons={wood:"🪵",stone:"🪨",gold:"🪙",food:"🍎"};
+  return Object.entries(cost).map(([k,v])=>`${icons[k]}${v}`).join(" ");
+}
+
+function canAfford(cost) {
+  return Object.entries(cost).every(([k,v])=>state[k]>=v);
+}
+
+function renderResources() {
+  const values=[
+    ["population",`👥 ${state.population}/${state.housing}`,`Happiness ${state.happiness}%`],
+    ["food",`🍎 ${state.food}`, "Food" ],
+    ["wood",`🪵 ${state.wood}`,"Wood"],
+    ["stone",`🪨 ${state.stone}`,"Stone"],
+    ["gold",`🪙 ${state.gold}`,"Gold"],
+    ["knowledge",`📜 ${state.knowledge}`,"Knowledge"]
+  ];
+  document.getElementById("resources").innerHTML=values.map(([_,value,small])=>
+    `<div class="resource">${value}<small>${small}</small></div>`).join("");
+
+  document.getElementById("population").textContent=
+    `${state.population} settlers · ${state.defense} defense`;
+  document.getElementById("happinessBar").style.width=`${state.happiness}%`;
+  document.getElementBy:
+  document.getElementById("happinessBar").style.background=
+    state.happiness>=70?"#78bd78":state.happiness>=40?"#d2bc63":"#c86e68";
+  document.getElementById("era").textContent=`${eraName()} · Year ${state.year}`;
+}
+
+function renderBuilds() {
+  const panel=document.getElementById("buildPanel");
+  panel.innerHTML="";
+  for (const [key,building] of Object.entries(buildingDefs)) {
+    const cost=costWithDiscount(building.cost);
+    const eraRequired=key==="wonder"?4:key==="temple"?2:key==="library"?1:0;
+    if (eraRequired>state.era) continue;
+
+    const btn=document.createElement("button");
+    btn.className="build-item";
+    btn.innerHTML=`${building.icon} ${building.name}<small>${formatCost(cost)}</small>`;
+    btn.disabled=!canAfford(cost);
+    btn.classList.toggle("active",selected===key);
+
+    btn.onclick=()=>{
+      selected=selected===key?null:key;
+      say(selected?`Place ${building.name} on ${building.terrain.join(" or ")} terrain.`:"Selection cleared.");
+      render();
+    };
+    panel.appendChild(btn);
+  }
+}
+
+function renderTech() {
+  const panel=document.getElementById("techPanel");
+  panel.innerHTML="";
+  for (const [key,tech] of Object.entries(techDefs)) {
+    if (tech.era>state.era) continue;
+    const btn=document.createElement("button");
+    btn.className="tech-item";
+    btn.disabled=!!state.tech[key]||state.knowledge<tech.cost;
+    btn.innerHTML=`<span>${key==="agriculture"?"🌾":key==="masonry"?"🧱":key==="trade"?"🪙":"📜"} ${tech.name}
+      <br><small>${tech.effect}</small></span><strong>${tech.cost} 📜</strong>`;
+    btn.onclick=()=>researchTech(key);
+    panel.appendChild(btn);
+  }
+}
+
+function researchTech(key) {
+  const tech=techDefs[key];
+  if (state.knowledge<tech.cost) return;
+  state.knowledge-=tech.cost;
+  state.tech[key]=true;
+  toast(`${tech.name} researched`);
+  say(`${tech.name} is complete. ${tech.effect}.`);
+  render();
+}
+
+function renderObjectives() {
+  const list=document.getElementById("objectives");
+  const objectives=[
+    { text:"Reach 25 settlers",done:state.population>=25 },
+    { text:"Earn 100 gold",done:state.gold>=100 },
+    { text:"Research two technologies",done:Object.keys(state.tech).length>=2 },
+    { text:"Build a Great Wonder",done:state.map.flat().some(t=>t.building==="wonder") }
+  ];
+  list.innerHTML=objectives.map(o=>
+    `<div class="objective ${o.done?"done":""}">${o.done?"✓":"○"} ${o.text}</div>`).join("");
+
+  if (objectives.every(o=>o.done)&&!state.completed) {
+    state.completed=true;
+    toast("Grand Victory!");
+  }
+}
+
+function renderAchievements() {
+  const panel=document.getElementById("achievements");
+  panel.innerHTML="";
+  for (const achievement of achievements) {
+    if (!state.achievements[achievement.id]&&achievement.check(state))
+      unlockAchievement(achievement);
+    const unlocked=!!state.achievements[achievement.id];
+    panel.innerHTML+=`<div class="achievement ${unlocked?"done":""}">
+      ${achievement.icon} ${achievement.name}
+    </div>`;
+  }
+}
+
+function unlockAchievement(achievement) {
+  state.achievements[achievement.id]=true;
+  toast(`Achievement: ${achievement.name}`);
+}
+
+function render() {
+  renderResources();
+  renderBuilds();
+  renderTech();
+  renderObjectives();
+  renderAchievements();
+  drawMap();
+}
+
+function drawMap() {
+  const colors={
+    plain:"#86ad65",forest:"#47754c",mountain:"#8e9187",
+    river:"#4b93ad",water:"#356f8b"
+  };
+
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  state.map.forEach((row,y)=>{
+    row.forEach((tile,x)=>{
+      const px=x*TILE,py=y*TILE;
+      ctx.fillStyle=colors[tile.terrain];
+      ctx.fillRect(px,py,TILE,TILE);
+
+      if (tile.terrain==="plain"&&(!tile.building)) {
+        ctx.fillStyle="#d1df9966";
+        ctx.fillRect(px+(x*13+y*9)%38+5,py+(x*7+y*11)%35+5,3,3);
       }
 
-      // The computer tracks the ball, but moves at a limited speed.
-      const targetY = ball.y - paddle.height / 2;
-      const difference = targetY - computer.y;
-      computer.y += Math.sign(difference) * Math.min(Math.abs(difference), 300 * dt);
-      clampPaddles();
-
-      ball.x += ball.vx * dt;
-      ball.y += ball.vy * dt;
-
-      // Top and bottom wall collisions.
-      if (ball.y - ball.radius <= 0) {
-        ball.y = ball.radius;
-        ball.vy = Math.abs(ball.vy);
-      } else if (ball.y + ball.radius >= H) {
-        ball.y = H - ball.radius;
-        ball.vy = -Math.abs(ball.vy);
+      if (tile.terrain==="forest"&&!tile.building) {
+        ctx.font="25px sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText("🌲",px+24,py+34);
       }
 
-      // Paddle collisions, with the bounce angle based on where the ball hits.
-      if (
-        ball.vx < 0 &&
-        ball.x - ball.radius <= player.x + paddle.width &&
-        ball.x + ball.radius >= player.x &&
-        ball.y >= player.y &&
-        ball.y <= player.y + paddle.height
-      ) {
-        ball.x = player.x + paddle.width + ball.radius;
-        ball.vx = Math.abs(ball.vx) * 1.04;
-        ball.vy = ((ball.y - (player.y + paddle.height / 2)) / (paddle.height / 2)) * 300;
+      if (tile.terrain==="mountain"&&!tile.building) {
+        ctx.font="27px sans-serif";
+        ctx.textAlign="center";
+        ctx.fillText("⛰️",px+24,py+35);
       }
 
-      if (
-        ball.vx > 0 &&
-        ball.x + ball.radius >= computer.x &&
-        ball.x - ball.radius <= computer.x + paddle.width &&
-        ball.y >= computer.y &&
-        ball.y <= computer.y + paddle.height
-      ) {
-        ball.x = computer.x - ball.radius;
-        ball.vx = -Math.abs(ball.vx) * 1.04;
-        ball.vy = ((ball.y - (computer.y + paddle.height / 2)) / (paddle.height / 2)) * 300;
+      if (tile.terrain==="river"&&!tile.building) {
+        ctx.strokeStyle="#79bac5";
+        ctx.lineWidth=3;
+        ctx.beginPath();
+        ctx.moveTo(px+8,py+24);
+        ctx.lineTo(px+40,py+24+(x%2)*5);
+        ctx.stroke();
       }
 
-      // Award a point when the ball passes a paddle.
-      if (ball.x + ball.radius < 0) {
-        computer.score++;
-        resetBall(1);
-      } else if (ball.x - ball.radius > W) {
-        player.score++;
-        resetBall(-1);
+      if (tile.building) {
+        ctx.fillStyle=tile.building==="hall"?"#d0ae61":"#263331";
+        ctx.fillRect(px+4,py+4,40,40);
+        ctx.font="25px sans-serif";
+        ctx.textAlign="center";
+        ctx.textBaseline="middle";
+        ctx.fillText(
+          tile.building==="hall"?"🏛️":buildingDefs[tile.building].icon,
+          px+24,py+24
+        );
       }
-    }
 
-    function draw() {
-      ctx.clearRect(0, 0, W, H);
-
-      // Center line and score.
-      ctx.setLineDash([10, 12]);
-      ctx.strokeStyle = "#334653";
-      ctx.beginPath();
-      ctx.moveTo(W / 2, 0);
-      ctx.lineTo(W / 2, H);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "#f2f5f7";
-      ctx.font = "bold 40px system-ui, sans-serif";
-      ctx.textAlign = "center";
-      ctx.fillText(player.score, W / 2 - 60, 55);
-      ctx.fillText(computer.score, W / 2 + 60, 55);
-
-      // Paddles and ball.
-      ctx.fillRect(player.x, player.y, paddle.width, paddle.height);
-      ctx.fillRect(computer.x, computer.y, paddle.width, paddle.height);
-      ctx.beginPath();
-      ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    function frame(time) {
-      const dt = Math.min((time - lastTime) / 1000, 0.03);
-      lastTime = time;
-      update(dt);
-      draw();
-      requestAnimationFrame(frame);
-    }
-
-    function setMousePosition(event) {
-      const rect = canvas.getBoundingClientRect();
-      mouseY = (event.clientY - rect.top) * (H / rect.height);
-    }
-
-    canvas.addEventListener("pointermove", setMousePosition);
-    canvas.addEventListener("pointerleave", () => { mouseY = null; });
-
-    window.addEventListener("keydown", (event) => {
-      if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-        event.preventDefault();
-        keys.add(event.key);
-        mouseY = null;
-      }
+      ctx.strokeStyle="#1c302866";
+      ctx.strokeRect(px+.5,py+.5,TILE,TILE);
     });
+  });
 
-    window.addEventListener("keyup", (event) => keys.delete(event.key));
-    window.addEventListener("blur", () => keys.clear());
+  if (selected) {
+    ctx.strokeStyle="#ffe27a";
+    ctx.lineWidth=4;
+    ctx.strokeRect(2,2,canvas.width-4,canvas.height-4);
+  }
+}
 
-    requestAnimationFrame(frame);
-  </script>
+canvas.addEventListener("click",e=>{
+  if (!selected) return;
+
+  const bounds=canvas.getBoundingClientRect();
+  const x=Math.floor((e.clientX-bounds.left)/bounds.width*COLS);
+  const y=Math.floor((e.clientY-bounds.top)/bounds.height*ROWS);
+  const tile=state.map[y]?.[x];
+  const building=buildingDefs[selected];
+
+  if (!tile) return;
+  if (tile.building) { say("This tile is already occupied."); return; }
+  if (!building.terrain.includes(tile.terrain)) {
+    say(`${building.name} cannot be built on ${tile.terrain} terrain.`);
+    return;
+  }
+
+  const cost=costWithDiscount(building.cost);
+  if (!canAfford(cost)) { say("You do not have enough resources."); return; }
+
+  for (const [resource,amount] of Object.entries(cost))
+    state[resource]-=amount;
+
+  tile.building=selected;
+  if (building.housing) state.housing+=building.housing;
+  state.prestige+=building.points;
+  say(`${building.icon} ${building.name} constructed.`);
+  selected=null;
+  render();
+});
+
+document.getElementById("endTurn").onclick=()=>{
+  let foodGain=0,woodGain=0,stoneGain=0,goldGain=0,knowledgeGain=0,happinessGain=0,defenseGain=0;
+
+  for (const tile of state.map.flat()) {
+    if (!tile.building) continue;
+    const building=tile.building==="hall"
+      ? {food:3,knowledge:1,happiness:2,defense:2}
+      : buildingDefs[tile.building];
+
+    foodGain+=(building.food||0)*(buildingDefs[tile.building]?.id||1);
+    woodGain+=building.wood||0;
+    stoneGain+=building.stone||0;
+    goldGain+=building.gold||0;
+    knowledgeGain+=building.knowledge||0;
+    happinessGain+=building.happiness||0;
+    defenseGain+=building.defense||0;
+  }
+
+  if (state.tech.agriculture) {
+    for (const tile of state.map.flat())
+      if (tile.building==="farm") foodGain+=3;
+  }
+  if (state.tech.masonry) {
+    for (const tile of state.map.flat())
+      if (tile.building==="quarry") stoneGain+=3;
+  }
+  if (state.tech.writing) {
+    for (const tile of state.map.flat())
+      if (tile.building==="library") knowledgeGain+=3;
+  }
+  if (state.tech.trade) {
+    for (const tile of state.map.flat())
+      if (tile.building==="market") goldGain+=3;
+  }
+  if (state.tech.astronomy) knowledgeGain*=2;
+
+  goldGain+=Math.floor(state.population*(state.taxes/100));
+
+  state.food+=foodGain-state.population;
+  state.wood+=woodGain;
+  state.stone+=stoneGain;
+  state.gold+=goldGain;
+  state.knowledge+=knowledgeGain;
+  state.happiness+=happinessGain-3;
+
+  state.happiness=Math.max(0,Math.min(100,state.happiness));
+  state.defense=5+defenseGain;
+
+  if (state.food<0) {
+    state.food=0;
+    state.population=Math.max(1,state.population-2);
+    state.happiness-=12;
+    say("A famine has struck. The population shrank and happiness fell.");
+  } else if (state.population<state.housing&&state.food>=15&&state.happiness>=55) {
+    const growth=state.happiness>=85?2:1;
+    state.population=Math.min(state.housing,state.population+growth);
+    state.food-=growth*5;
+  }
+
+  state.year++;
+
+  const thresholds=[0,30,75,120,180];
+  for (let era=4;era>=1;era--) {
+    if (state.prestige>=thresholds[era]&&state.era<era) {
+      state.era=era;
+      toast(`${eraName()} reached!`);
+      break;
+    }
+  }
+
+  randomEvent();
+  render();
+};
+
+function randomEvent() {
+  if (Math.random()<.68) return;
+
+  const events=[
+    {text:"A generous merchant brings gifts.",effect:s=>{s.gold+=8;s.happiness+=3}},
+    {text:"A drought destroys part of the harvest.",effect:s=>{s.food=Math.max(0,s.food-12);s.happiness-=8}},
+    {text:"Your builders discover a rich vein of stone.",effect:s=>{s.stone+=15}},
+    {text:"A brilliant child enters your academy.",effect:s=>{s.knowledge+=12}},
+    {text:"Bandits demand tribute.",effect:s=>{
+      if(s.defense>=10){s.happiness+=2}
+      else{const loss=Math.min(s.gold,10);s.gold-=loss;s.happiness-=6}
+    }},
+    {text:"A festival inspires the population.",effect:s=>{s.happiness+=12}}
+  ];
+
+  const event=events[Math.floor(Math.random()*events.length)];
+  event.effect(state);
+  say(event.text);
+  toast(event.text);
+}
+
+function toast(text) {
+  const toast=document.getElementById("toast");
+  toast.textContent=text;
+  toast.classList.add("show");
+  clearTimeout(toast.timer);
+  toast.timer=setTimeout(()=>toast.classList.remove("show"),2200);
+}
+
+document.querySelectorAll("[data-tab]").forEach(button=>{
+  button.onclick=()=>{
+    document.querySelectorAll("[data-tab]").forEach(b=>b.classList.remove("active"));
+    button.classList.add("active");
+    ["build","tech","trade"].forEach(name=>{
+      document.getElementById(name+"Panel").style.display=
+        name===button.dataset.tab?"grid":"none";
+    });
+  };
+});
+
+document.getElementById("tradeFood").onclick=()=>{
+  if(state.food<10) return say("Not enough food to trade.");
+  state.food-=10;state.gold+=4;say("Traded food for gold.");render();
+};
+document.getElementById("tradeWood").onclick=()=>{
+  if(state.wood<12) return say("Not enough wood to trade.");
+  state.wood-=12;state.gold+=4;say("Traded wood for gold.");render();
+};
+document.getElementById("tradeStone").onclick=()=>{
+  if(state.stone<8) return say("Not enough stone to trade.");
+  state.stone-=8;state.gold+=5;say("Traded stone for gold.");render();
+};
+
+document.getElementById("save").onclick=()=>{
+  localStorage.setItem("evergrowthSave",JSON.stringify(state));
+  toast("Game saved");
+};
+
+document.getElementById("load").onclick=()=>{
+  const save=localStorage.getItem("evergrowthSave");
+  if(!save) return toast("No saved game found");
+  state=JSON.parse(save);selected=null;toast("Game loaded");render();
+};
+
+document.getElementById("newGame").onclick=newGame;
+
+newGame();
+</script>
 </body>
 </html>
